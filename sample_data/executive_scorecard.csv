@@ -1,0 +1,5 @@
+period,assets_total,business_critical_assets,open_critical,kev_open,overdue_findings,business_critical_open,sla_met,sla_total
+2026-01,1200,180,96,18,42,22,820,1000
+2026-02,1225,184,91,16,39,20,842,1010
+2026-03,1240,186,87,14,35,18,861,1020
+2026-04,1260,190,82,12,31,16,885,1030
