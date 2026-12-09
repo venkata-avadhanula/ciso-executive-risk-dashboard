@@ -1,0 +1,32 @@
+name: Python CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pandas
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate sample data and coverage calculations
+        run: |
+          python - <<'PY'
+          import pandas as pd
+          from scan_coverage import calculate_scan_coverage
+          df = pd.read_csv("sample_data/vulnerability_metrics.csv")
+          required = ["assets_total", "cloud_agent_assets", "authenticated_scan_assets", "unauthenticated_scan_assets"]
+          assert set(required).issubset(df.columns)
+          for row in df[required].itertuples(index=False, name=None):
+              calculate_scan_coverage(*row)
+          print(f"Validated {len(df)} synthetic reporting periods.")
+          PY

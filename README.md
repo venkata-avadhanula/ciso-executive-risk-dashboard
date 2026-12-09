@@ -4,7 +4,7 @@ A beginner-friendly Python portfolio project that turns vulnerability-management
 
 **Features**
 - Calculates asset scan coverage and summarizes critical/high backlog, KEV-associated findings, past-due items, MTTR, and SLA compliance.
-- Creates trend charts and a six-slide PowerPoint briefing.
+- Creates trend charts and a seven-slide PowerPoint briefing.
 - Optionally uses the OpenAI Responses API to draft an executive narrative.
 - Works without an API key using a local rule-based narrative.
 - Includes clearly labelled synthetic demonstration data.
@@ -68,6 +68,9 @@ The CSV must contain these columns:
 | `period` | Reporting period, e.g. `2026-06` |
 | `assets_total` | Total in-scope assets for the period |
 | `assets_scanned` | Assets represented in scan results |
+| `cloud_agent_assets` | In-scope assets represented by Cloud Agent data |
+| `authenticated_scan_assets` | In-scope assets represented by authenticated network scans |
+| `unauthenticated_scan_assets` | In-scope assets represented by unauthenticated network scans |
 | `critical_open` | Open critical findings |
 | `high_open` | Open high findings |
 | `past_due` | Findings past their remediation due date |
@@ -75,16 +78,18 @@ The CSV must contain these columns:
 | `sla_compliance_pct` | Remediation SLA compliance percentage, 0–100 |
 | `kev_open` | Open findings associated with the CISA KEV catalogue |
 
-The script validates required fields and basic ranges. It does not validate the accuracy of source-system data, deduplication, asset ownership, or the organization's definitions of MTTR and SLA compliance.
+The script validates required fields and basic ranges. Scan modality coverage is calculated independently for Cloud Agent, authenticated network scans, and unauthenticated network scans, each using `assets_total` as the denominator. An asset may appear in multiple modality counts, so these counts must not be summed to infer unique assets. It does not validate the accuracy of source-system data, deduplication, asset ownership, or the organization's definitions of MTTR and SLA compliance.
 
 ## 4. What the deck contains
 
 1. Title and reporting period
 2. Executive snapshot and narrative
 3. Critical/high vulnerability backlog trend
-4. MTTR, scan coverage, and SLA trend
-5. Suggested executive discussion focus
-6. Data definitions and limitations
+4. MTTR, aggregate scan coverage, and SLA trend
+5. Separate Cloud Agent, authenticated scan, and unauthenticated scan coverage trend
+6. Suggested executive discussion focus
+7. Data definitions and limitations
+
 
 ## 5. Before using real data
 
