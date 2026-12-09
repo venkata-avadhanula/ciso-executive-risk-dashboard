@@ -4,7 +4,7 @@ A beginner-friendly Python portfolio project that turns vulnerability-management
 
 **Features**
 - Calculates asset scan coverage and summarizes critical/high backlog, KEV-associated findings, past-due items, MTTR, and SLA compliance.
-- Creates trend charts and a six-slide PowerPoint briefing.
+- Creates trend charts and a seven-slide PowerPoint briefing.
 - Optionally uses the OpenAI Responses API to draft an executive narrative.
 - Works without an API key using a local rule-based narrative.
 - Includes clearly labelled synthetic demonstration data.
