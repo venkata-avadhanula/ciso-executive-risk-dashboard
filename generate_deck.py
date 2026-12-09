@@ -14,6 +14,7 @@ from typing import Dict, Any
 
 import pandas as pd
 import matplotlib.pyplot as plt
+from scan_coverage import calculate_scan_coverage
 from dotenv import load_dotenv
 from pptx import Presentation
 from pptx.util import Inches, Pt
@@ -22,7 +23,9 @@ from pptx.enum.text import PP_ALIGN
 from pptx.enum.shapes import MSO_SHAPE
 
 REQUIRED_COLUMNS = [
-    "period", "assets_total", "assets_scanned", "critical_open",
+    "period", "assets_total", "assets_scanned",
+    "cloud_agent_assets", "authenticated_scan_assets", "unauthenticated_scan_assets",
+    "critical_open",
     "high_open", "past_due", "mttr_days", "sla_compliance_pct", "kev_open"
 ]
 
@@ -43,17 +46,27 @@ def load_metrics(csv_path: Path) -> pd.DataFrame:
         raise ValueError("assets_scanned must be between 0 and assets_total.")
     if ((df["sla_compliance_pct"] < 0) | (df["sla_compliance_pct"] > 100)).any():
         raise ValueError("sla_compliance_pct must be between 0 and 100.")
+    for _, row in df.iterrows():
+        calculate_scan_coverage(
+            row["assets_total"], row["cloud_agent_assets"],
+            row["authenticated_scan_assets"], row["unauthenticated_scan_assets"]
+        )
     return df.sort_values("period").reset_index(drop=True)
 
 def calculate_metrics(df: pd.DataFrame) -> Dict[str, Any]:
     latest = df.iloc[-1]
     first = df.iloc[0]
     coverage = latest.assets_scanned / latest.assets_total * 100
+    modality_coverage = calculate_scan_coverage(
+        latest.assets_total, latest.cloud_agent_assets,
+        latest.authenticated_scan_assets, latest.unauthenticated_scan_assets
+    )
     return {
         "period": str(latest.period),
         "assets_total": int(latest.assets_total),
         "assets_scanned": int(latest.assets_scanned),
         "coverage_pct": coverage,
+        **modality_coverage,
         "critical_open": int(latest.critical_open),
         "high_open": int(latest.high_open),
         "past_due": int(latest.past_due),
@@ -145,6 +158,23 @@ def make_charts(df: pd.DataFrame, chart_dir: Path) -> Dict[str, Path]:
     paths["coverage"] = chart_dir / "coverage_sla_trend.png"
     fig.savefig(paths["coverage"], dpi=160)
     plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(9, 4.2))
+    for column, label in [
+        ("cloud_agent_assets", "Cloud Agent"),
+        ("authenticated_scan_assets", "Authenticated network scan"),
+        ("unauthenticated_scan_assets", "Unauthenticated network scan"),
+    ]:
+        ax.plot(df["period"], df[column] / df["assets_total"] * 100, marker="o", label=label)
+    ax.set_title("Coverage by discovery method (methods may overlap)")
+    ax.set_ylabel("In-scope assets covered (%)")
+    ax.set_ylim(0, 105)
+    ax.grid(True, alpha=0.25)
+    ax.legend()
+    fig.tight_layout()
+    paths["scan_modalities"] = chart_dir / "scan_modality_coverage.png"
+    fig.savefig(paths["scan_modalities"], dpi=160)
+    plt.close(fig)
     return paths
 
 def add_text(slide, text, x, y, w, h, size=18, bold=False, color=(35, 45, 60)):
@@ -213,13 +243,22 @@ def build_presentation(df: pd.DataFrame, m: Dict[str, Any], narrative: str, outp
     slide.shapes.add_picture(str(chart_paths["mttr"]), Inches(0.65), Inches(1.0), width=Inches(5.9))
     slide.shapes.add_picture(str(chart_paths["coverage"]), Inches(6.75), Inches(1.0), width=Inches(5.9))
 
+    # Scan modality coverage
+    slide = prs.slides.add_slide(blank)
+    add_text(slide, "Coverage by scan modality", 0.55, 0.3, 12, 0.5, 25, True, (20, 65, 110))
+    add_kpi(slide, 0.85, 1.0, "CLOUD AGENT", f"{m['cloud_agent_coverage_pct']:.1f}%")
+    add_kpi(slide, 5.25, 1.0, "AUTHENTICATED SCAN", f"{m['authenticated_scan_coverage_pct']:.1f}%")
+    add_kpi(slide, 9.65, 1.0, "UNAUTHENTICATED SCAN", f"{m['unauthenticated_scan_coverage_pct']:.1f}%")
+    slide.shapes.add_picture(str(chart_paths["scan_modalities"]), Inches(0.8), Inches(2.55), width=Inches(11.8))
+    add_text(slide, "Coverage percentages use the in-scope asset count as denominator. Modality populations can overlap; do not sum them.", 0.8, 6.75, 11.8, 0.35, 10, False, (100, 100, 100))
+
     # Priority focus
     slide = prs.slides.add_slide(blank)
     add_text(slide, "Suggested executive focus", 0.55, 0.3, 12, 0.5, 25, True, (20, 65, 110))
     focus = [
         f"Validate and prioritize {m['kev_open']:,} open KEV-associated findings against asset criticality and exposure.",
         f"Review {m['past_due']:,} past-due findings, beginning with critical severity and exploitable exposure.",
-        f"Address scan blind spots: {m['assets_total'] - m['assets_scanned']:,} assets are not represented in the latest scanned-asset count.",
+        f"Review aggregate scan blind spots: {m['assets_total'] - m['assets_scanned']:,} assets are not represented in the latest scanned-asset count.",
         f"Confirm ownership and remediation plans for the {m['critical_open']:,} open critical findings.",
     ]
     y = 1.25
@@ -233,7 +272,9 @@ def build_presentation(df: pd.DataFrame, m: Dict[str, Any], narrative: str, outp
     add_text(slide, "Data definitions & limitations", 0.55, 0.3, 12, 0.5, 25, True, (20, 65, 110))
     notes = [
         "All included records are synthetic demonstration data.",
-        "Scan coverage = assets_scanned / assets_total for each reporting period.",
+        "Aggregate scan coverage = assets_scanned / assets_total for each reporting period.",
+        "Cloud Agent, authenticated network scan, and unauthenticated network scan coverage are reported separately against the in-scope asset denominator.",
+        "Scan modality counts may overlap because an asset can be covered by more than one method; never add modality counts to infer unique assets.",
         "MTTR is supplied as a period-level metric; confirm its calculation and cohort definition in production.",
         "KEV count is a supplied count of open findings associated with the CISA KEV catalogue; validate mapping and freshness.",
         "This briefing does not calculate exploitability, business criticality, likelihood, or financial impact.",
