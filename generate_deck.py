@@ -280,10 +280,10 @@ def build_presentation(df: pd.DataFrame, m: Dict[str, Any], narrative: str, outp
         "This briefing does not calculate exploitability, business criticality, likelihood, or financial impact.",
         "Validate source completeness, deduplication, asset ownership, severity normalization, and reporting cut-off before use.",
     ]
-    y = 1.15
+    y = 1.05
     for note in notes:
-        add_text(slide, "• " + note, 0.85, y, 11.7, 0.75, 16)
-        y += 0.9
+        add_text(slide, "• " + note, 0.85, y, 11.7, 0.58, 13)
+        y += 0.68
 
     output.parent.mkdir(parents=True, exist_ok=True)
     prs.save(output)
