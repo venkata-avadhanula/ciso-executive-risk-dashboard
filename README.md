@@ -99,6 +99,26 @@ The script validates required fields and basic ranges. Scan modality coverage is
 - Review every metric and generated sentence with accountable security owners.
 - Do not treat the LLM narrative as an approved risk assessment or remediation decision.
 
+
+
+## 6. Executive cybersecurity scorecard
+
+The companion scorecard adds a validated KPI layer for:
+- CISA KEV-associated critical exposure
+- Past-due critical findings
+- Remediation SLA compliance
+- Business-critical assets with open critical findings
+- A transparent Exposure Pressure Index trend
+
+Run the synthetic scorecard and its tests:
+
+```bash
+python executive_scorecard.py
+python -m unittest discover -s tests -v
+```
+
+The Exposure Pressure Index is a directional portfolio indicator with documented weights, not a probability of compromise or a universal risk rating. Its assumptions and data definitions are documented in [docs/EXECUTIVE_SCORECARD.md](docs/EXECUTIVE_SCORECARD.md) and [sample_data/EXECUTIVE_SCORECARD_DATA_DICTIONARY.md](sample_data/EXECUTIVE_SCORECARD_DATA_DICTIONARY.md). All new scorecard rows are fictional demonstration data.
+
 ## Portfolio learning objectives
 
 This project demonstrates Python automation, data validation, vulnerability-management KPIs, executive communication, PowerPoint generation, optional LLM integration, and secure handling of API credentials.
